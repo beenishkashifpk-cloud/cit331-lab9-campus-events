@@ -93,3 +93,22 @@ Extra whitelist checks:
    `<FilesMatch "\.(php|phtml|phar|php[0-9])$"> Require all denied </FilesMatch>` blocks Apache from executing or serving PHP script files placed in `uploads/` (`403 Forbidden`), and `Options -Indexes` disables directory listing (`403 Forbidden`).
 4. Which PHP settings limit upload size? (Search `upload_max_filesize` in `php.ini`.)
    `upload_max_filesize` (limits a single uploaded file — set to `40M` in this XAMPP `C:\xampp\php\php.ini`), `post_max_size` (limits the entire POST body — also set to `40M`), and `file_uploads` (`On`).
+
+## Task 7: attack table
+| # | What I did | What happened | Code that stopped it |
+| --- | --- | --- | --- |
+| 1 | Added an event with title `<img src=x onerror=alert(1)>` via `add.php` | Saved literally in JSON (`302` redirect), displayed as escaped text `&lt;img src=x onerror=alert(1)&gt;` with no script execution | `e()` (`htmlspecialchars(..., ENT_QUOTES, "UTF-8")`) in `includes/functions.php`, called when printing in `events.php` |
+| 2 | Opened `events.php?q=<script>alert(1)</script>` | Displayed literally inside the search box as `value="&lt;script&gt;alert(1)&lt;/script&gt;"`, no alert | `e($q)` in `events.php` |
+| 3 | Sent a `GET` request to `delete.php` (as in typing it in the address bar) | Returned HTTP `405` with `Allow: POST` and `"405 Method Not Allowed: use the Delete button on the events page."`; no data changed | `if ($_SERVER["REQUEST_METHOD"] !== "POST")` with `http_response_code(405)` in `delete.php` |
+| 4 | Sent a `POST` request to `delete.php` with `id=abc` | Redirected (`302`) to `events.php?msg=notfound` showing `"That event does not exist."`; event count remained `6` | `filter_var($_POST["id"] ?? "", FILTER_VALIDATE_INT)` returning `false` and `findEvent()` returning `null` in `delete.php` |
+| 5 | Uploaded a 2 MB PNG (`big2mb.png`) to `add.php` | Rejected with `"The poster must be smaller than 1 MB."`; nothing saved to `uploads/` or `data/events.json` | `elseif ($file["size"] > 1_000_000)` in `add.php` |
+| 6 | Uploaded a plain text file renamed to `fake.png` (with spoofed `Content-Type: image/png`) | Rejected with `"The poster must be a real JPG, PNG or WEBP image."`; nothing saved | `(new finfo(FILEINFO_MIME_TYPE))->file($file["tmp_name"])` with `$allowed` whitelist and `getimagesize()` in `add.php` |
+| 7 | Requested `data/events.json` and `uploads/` directly in the browser | Both returned HTTP `403 Forbidden` (no file download and no directory listing) | `Require all denied` in `data/.htaccess` and `Options -Indexes` in `uploads/.htaccess` |
+| 8 | Requested `api/events.php?id=1%20OR%201=1` | Returned HTTP `404` JSON error `{"error":"Event not found"}` | `filter_var($_GET["id"], FILTER_VALIDATE_INT)` returning `false` and `sendJson(["error" => "Event not found"], 404)` in `api/events.php` |
+
+Something I would still improve (hint: CSRF tokens for forms, login for the admin pages, a real database):
+- Add authentication (login with `password_hash()`/`password_verify()` and PHP sessions) so only authorised organisers can add, delete, or export events.
+- Add CSRF tokens to the `add.php` and `delete.php` POST forms (and verify them on the server) to stop cross-site request forgery.
+- Replace the flat JSON file with a real database (such as MySQL with PDO prepared statements) for concurrent writes, indexing, and larger datasets.
+- Move data storage outside the web root instead of relying only on `.htaccess` rules, and whitelist `category` in `api/events.php` as well as in `events.php`.
+- Note on privacy: `api/events.php` currently returns organiser `email` addresses publicly; consider omitting or restricting `email` in the public API response.

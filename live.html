@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live events · Campus Events</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="site-header">
+  <h1>Campus Events Manager</h1>
+  <nav>
+    <a href="arrays.php">Arrays</a><a href="events.php">Events</a><a href="add.php">Add event</a><a href="live.html" class="active">Live (fetch)</a>
+  </nav>
+</header>
+<main class="page">
+  <h2>Live events (loaded with fetch)</h2>
+  <div class="card toolbar">
+    <div>
+      <label for="cat">Category</label>
+      <select id="cat">
+        <option value="">All</option>
+        <option>Workshop</option><option>Talk</option><option>Competition</option><option>Social</option>
+      </select>
+    </div>
+    <div><button id="reload" type="button">Reload</button></div>
+  </div>
+  <p id="status" role="status">Loading...</p>
+  <div id="list" class="cards"></div>
+</main>
+<script>
+const listEl = document.querySelector("#list");
+const statusEl = document.querySelector("#status");
+const catEl = document.querySelector("#cat");
+
+async function load() {
+  statusEl.textContent = "Loading...";
+  listEl.textContent = "";
+  try {
+    const url = "api/events.php?when=upcoming" + (catEl.value ? "&category=" + encodeURIComponent(catEl.value) : "");
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("Server answered " + res.status);
+    const data = await res.json();
+    statusEl.textContent = data.count + " upcoming event(s)";
+    data.events.forEach((ev) => {
+      const card = document.createElement("article");
+      card.className = "card";
+      const h = document.createElement("h3");
+      h.textContent = ev.title;
+      const meta = document.createElement("p");
+      meta.textContent = ev.date + " · " + ev.place + " · " + ev.seats + " seats";
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = ev.category;
+      const text = document.createElement("p");
+      text.textContent = ev.description;
+      card.append(h, meta, tag, text);
+      listEl.append(card);
+    });
+  } catch (err) {
+    statusEl.textContent = "Could not load events. " + err.message;
+  }
+}
+
+catEl.addEventListener("change", load);
+document.querySelector("#reload").addEventListener("click", load);
+load();
+</script>
+</body>
+</html>
