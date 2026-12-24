@@ -140,7 +140,16 @@ function storePoster(array $file, string $ext, string $mime): ?string
         curl_close($ch);
 
         if ($curlErr !== 0 || $status < 200 || $status >= 300 || !is_string($body)) {
-            error_log(sprintf("[uploads] Vercel Blob PUT failed (http=%d, curl_errno=%d).", $status, $curlErr));
+            $errDetail = "";
+            if (is_string($body) && $body !== "") {
+                $errJson = json_decode($body, true);
+                if (is_array($errJson) && isset($errJson["error"]) && is_array($errJson["error"])) {
+                    $code = preg_replace('/[^a-zA-Z0-9_.-]/', '', (string) ($errJson["error"]["code"] ?? ""));
+                    $msg = substr(preg_replace('/vercel_blob_rw_\S+/i', '[redacted]', (string) ($errJson["error"]["message"] ?? "")) ?? "", 0, 140);
+                    $errDetail = sprintf(" code=%s msg=%s", $code, $msg);
+                }
+            }
+            error_log(sprintf("[uploads] Vercel Blob PUT failed (http=%d, curl_errno=%d%s).", $status, $curlErr, $errDetail));
             return null;
         }
 
