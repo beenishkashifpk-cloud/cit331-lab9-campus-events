@@ -58,3 +58,21 @@ Extra whitelist checks:
    `"Choose a category from the list."` Server-side validation with `in_array($old["category"], CATEGORIES, true)` rejects `"Hacking"` even if the client alters the `<select>` option in DevTools.
 5. Where should text be escaped: when it is saved or when it is printed? Why?
    When it is printed (output escaping with `e()`). Storing data raw keeps `data/events.json` honest and reusable for other outputs such as CSV and JSON APIs, while escaping at output time prevents HTML/script injection in HTML pages without corrupting the stored text (for example, `<b>Bold</b><script>alert(1)</script>` is stored literally in JSON and rendered as `&lt;b&gt;Bold&lt;/b&gt;&lt;script&gt;alert(1)&lt;/script&gt;` in HTML).
+
+## Task 5: delete and export
+| Address | Status | What the page shows |
+| --- | --- | --- |
+| `events.php` | 200 | The Campus Events Manager page with stats tiles, filter form, and events table |
+| `delete.php` (typed in the address bar) | 405 | `405 Method Not Allowed: use the Delete button on the events page.` (with `Allow: POST` header) |
+| `nonexistent.php` | 404 | Apache's 404 Not Found error page |
+| `data/events.json` | 403 | Apache's 403 Forbidden error page (blocked by `data/.htaccess`) |
+| `export.php` | 200 | Triggers download of `events-2026-12-24.csv` with UTF-8 BOM, header row, and one row per event |
+
+1. Why must delete use POST?
+   A `GET` link like `delete.php?id=3` can be triggered accidentally by browser link prefetching, search crawlers, or an attacker embedding `<img src="delete.php?id=3">` on another site. State-changing actions must use `POST` (and in production also include a CSRF token and authentication).
+2. What do the two headers in `export.php` do?
+   `Content-Type: text/csv; charset=utf-8` tells the browser the response is UTF-8 CSV data, and `Content-Disposition: attachment; filename="events-YYYY-MM-DD.csv"` tells it to download the response as a named file instead of displaying it inline.
+3. Why does `delete.php` use `basename()` before `unlink()`?
+   `basename()` strips any directory components such as `../` from the stored poster value, preventing path traversal so `unlink()` can only delete a file directly inside `uploads/`.
+4. What does `fputcsv` do for a value that contains a comma?
+   It wraps the field in double quotes so the comma stays inside one cell rather than splitting it into two columns. It also doubles any literal double quotes inside the value (`Intro to "PHP", part 1` is written as `"Intro to ""PHP"", part 1"`).
