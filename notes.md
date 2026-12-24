@@ -1,0 +1,13 @@
+# Lab 9 notes
+
+## Task 1: arrays
+1. What does `unset()` leave behind in the keys of an indexed array?
+   It leaves a gap in the numeric keys instead of renumbering them. After `unset($event["tags"][1])`, the remaining values `"web"` and `"css"` keep keys `0` and `2` (key `1` is missing). Use `array_values()` if you need sequential `0, 1, ...` keys again.
+2. Why did `array_filter` print keys 2, 3, 4? How do I get a fresh list?
+   `array_filter()` preserves the original array keys of the elements that matched the callback (the three events with 50 or more seats were at positions `2`, `3`, and `4`). Wrap the result in `array_values()` to reindex it as `0, 1, 2`.
+3. What is the PHP equivalent of JavaScript's `map`, `filter` and `reduce`?
+   `array_map($fn, $array)`, `array_filter($array, $fn)`, and `array_reduce($array, $fn, $initial)`. Note the argument order differs: `array_map` takes the callback first, while `array_filter` and `array_reduce` take the array first.
+4. What does `usort` need as its second argument, and what does `<=>` return?
+   A comparison callback (callable) that takes two elements `($a, $b)` and returns a negative integer, `0`, or a positive integer. The spaceship operator `<=>` returns `-1` if the left value is smaller, `0` if equal, and `1` if larger.
+5. Why is an array of records the same shape as JSON?
+   An indexed PHP array of associative arrays maps directly to a JSON array of objects (`[{ "key": value }, ...]`), which is exactly what `json_decode($json, true)` returns and what `json_encode(array_values($events))` produces.
