@@ -2,9 +2,9 @@
 declare(strict_types=1);
 require __DIR__ . "/includes/functions.php";
 require __DIR__ . "/includes/storage.php";
+require __DIR__ . "/includes/uploads.php";
 
 const CATEGORIES = ["Workshop", "Talk", "Competition", "Social"];
-const UPLOAD_DIR = __DIR__ . "/uploads/";
 
 $old = ["title" => "", "category" => "", "date" => "", "place" => "", "seats" => "", "email" => "", "description" => ""];
 $errors = [];
@@ -46,6 +46,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     $poster = null;
+    $posterExt = null;
+    $posterMime = null;
     $file = $_FILES["poster"] ?? null;
     if ($file !== null && $file["error"] !== UPLOAD_ERR_NO_FILE) {
         if ($file["error"] !== UPLOAD_ERR_OK) {
@@ -58,20 +60,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             if (!isset($allowed[$mime]) || getimagesize($file["tmp_name"]) === false) {
                 $errors[] = "The poster must be a real JPG, PNG or WEBP image.";
             } else {
-                $poster = bin2hex(random_bytes(8)) . "." . $allowed[$mime];
+                $posterExt = $allowed[$mime];
+                $posterMime = $mime;
             }
         }
     }
 
-    if (count($errors) === 0 && $poster !== null && !move_uploaded_file($file["tmp_name"], UPLOAD_DIR . $poster)) {
-        $errors[] = "The poster could not be saved on the server.";
-        $poster = null;
+    if (count($errors) === 0 && $posterExt !== null && $posterMime !== null) {
+        $poster = storePoster($file, $posterExt, $posterMime);
+        if ($poster === null) {
+            $errors[] = "The poster could not be saved on the server.";
+        }
     }
 
     if (count($errors) === 0) {
-        $events = loadEvents();
-        $events[] = [
-            "id" => nextId($events),
+        $createdId = createEvent([
             "title" => $old["title"],
             "category" => $old["category"],
             "date" => $old["date"],
@@ -80,9 +83,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             "email" => $old["email"],
             "description" => $old["description"],
             "poster" => $poster,
-        ];
-        if (saveEvents($events)) {
+        ]);
+        if ($createdId !== null) {
             redirect("events.php?msg=added");
+        }
+        // Roll back the uploaded poster so a DB failure does not leave an orphan file or Blob.
+        if ($poster !== null) {
+            deletePoster($poster);
         }
         $errors[] = "The event could not be saved. Try again later.";
     }

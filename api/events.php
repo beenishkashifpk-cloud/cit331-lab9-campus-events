@@ -5,7 +5,7 @@ require __DIR__ . "/../includes/storage.php";
 header("Content-Type: application/json; charset=utf-8");
 header("Cache-Control: no-store");
 
-function sendJson(mixed $data, int $status = 200): never
+function sendJson(mixed $data, int $status = 200): void
 {
     http_response_code($status);
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

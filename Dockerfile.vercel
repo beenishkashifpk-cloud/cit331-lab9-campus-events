@@ -1,0 +1,22 @@
+FROM php:8.3-apache
+
+ENV APP_ENV=production
+
+# Install PostgreSQL client library and PDO driver; verify required extensions
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq-dev \
+    && docker-php-ext-install -j"$(nproc)" pdo_pgsql \
+    && rm -rf /var/lib/apt/lists/* \
+    && for ext in pdo_pgsql fileinfo mbstring json curl; do \
+         php -m | grep -iq "^${ext}$" || { echo "Missing PHP extension: ${ext}" >&2; exit 1; }; \
+       done
+
+COPY docker/php.ini /usr/local/etc/php/conf.d/99-campus-events.ini
+COPY docker/apache-app.conf /etc/apache2/conf-available/campus-events.conf
+RUN a2enconf campus-events
+
+COPY . /var/www/html
+RUN chown -R www-data:www-data /var/www/html && chmod -R u=rwX,go=rX /var/www/html
+
+EXPOSE 80
+CMD ["apache2-foreground"]

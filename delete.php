@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . "/includes/functions.php";
 require __DIR__ . "/includes/storage.php";
+require __DIR__ . "/includes/uploads.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     http_response_code(405);
@@ -10,21 +11,22 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 }
 
 $id = filter_var($_POST["id"] ?? "", FILTER_VALIDATE_INT);
-$events = loadEvents();
-$event = $id === false ? null : findEvent($events, $id);
+$event = $id === false ? null : findEventById($id);
 
 if ($event === null) {
     redirect("events.php?msg=notfound");
 }
 
-// Remove the poster file as well, if there is one. basename() blocks path tricks.
-if (!empty($event["poster"])) {
-    $file = __DIR__ . "/uploads/" . basename((string) $event["poster"]);
-    if (is_file($file)) {
-        unlink($file);
-    }
+// Delete the event record first so a storage outage never leaves a broken image link.
+if (!deleteEventById($id)) {
+    http_response_code(500);
+    header("Content-Type: text/plain; charset=utf-8");
+    exit("Could not delete the event. Please try again later.");
 }
 
-$events = array_filter($events, fn (array $ev) => $ev["id"] !== $id);
-saveEvents($events);
+// Best-effort poster cleanup. Failures are logged safely for manual orphan cleanup.
+if (!empty($event["poster"])) {
+    deletePoster((string) $event["poster"]);
+}
+
 redirect("events.php?msg=deleted");

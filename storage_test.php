@@ -3,6 +3,12 @@ declare(strict_types=1);
 require __DIR__ . "/includes/functions.php";
 require __DIR__ . "/includes/storage.php";
 
+if (isProductionEnv() || isDatabaseMode()) {
+    http_response_code(403);
+    header("Content-Type: text/plain; charset=utf-8");
+    exit("403 Forbidden: storage_test.php is disabled in production.");
+}
+
 $pageTitle = "Storage test";
 require __DIR__ . "/includes/header.php";
 

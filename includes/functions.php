@@ -10,7 +10,7 @@ function e(?string $text): string
 }
 
 /** Send the browser to another page and stop the script. */
-function redirect(string $url): never
+function redirect(string $url): void
 {
     header("Location: " . $url);
     exit;

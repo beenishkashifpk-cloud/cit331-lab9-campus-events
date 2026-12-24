@@ -1,0 +1,14 @@
+.git
+.gitignore
+.env
+.env.*
+submission-screenshots
+submission
+tests
+README.md
+notes.md
+*.log
+*.bak
+*.tmp
+.DS_Store
+Thumbs.db

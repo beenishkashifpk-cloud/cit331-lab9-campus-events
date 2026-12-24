@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . "/includes/functions.php";
 require __DIR__ . "/includes/storage.php";
+require __DIR__ . "/includes/uploads.php";
 
 const CATEGORIES = ["Workshop", "Talk", "Competition", "Social"];
 
@@ -93,8 +94,9 @@ require __DIR__ . "/includes/header.php";
   <?php foreach ($shown as $ev): ?>
     <tr class="<?= $ev["date"] < $today ? "past" : "" ?>">
       <td>
-        <?php if (!empty($ev["poster"])): ?>
-          <img class="thumb" src="uploads/<?= e(basename((string) $ev["poster"])) ?>" alt="Poster of <?= e($ev["title"]) ?>">
+        <?php $imgSrc = posterUrl(isset($ev["poster"]) ? (string) $ev["poster"] : null); ?>
+        <?php if ($imgSrc !== null): ?>
+          <img class="thumb" src="<?= e($imgSrc) ?>" alt="Poster of <?= e($ev["title"]) ?>">
         <?php endif; ?>
       </td>
       <td><strong><?= e($ev["title"]) ?></strong><br><small><?= e($ev["description"]) ?></small></td>
