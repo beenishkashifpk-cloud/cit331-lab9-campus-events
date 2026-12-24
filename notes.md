@@ -76,3 +76,20 @@ Extra whitelist checks:
    `basename()` strips any directory components such as `../` from the stored poster value, preventing path traversal so `unlink()` can only delete a file directly inside `uploads/`.
 4. What does `fputcsv` do for a value that contains a comma?
    It wraps the field in double quotes so the comma stays inside one cell rather than splitting it into two columns. It also doubles any literal double quotes inside the value (`Intro to "PHP", part 1` is written as `"Intro to ""PHP"", part 1"`).
+
+## Task 6: upload
+| Test | Result |
+| --- | --- |
+| Normal PNG | Accepted (`302` to `events.php?msg=added`), saved under random name `6e540304d618be46.png`, thumbnail shown in `events.php`; deleted automatically when the event was deleted |
+| File over 1 MB | Refused with `"The poster must be smaller than 1 MB."`; nothing saved |
+| `fake.jpg` (really text) | Refused with `"The poster must be a real JPG, PNG or WEBP image."`; nothing saved |
+| `shell.png` (really PHP) | Refused with `"The poster must be a real JPG, PNG or WEBP image."`; nothing saved |
+
+1. Why is the real type checked with `finfo` and not with the file name or the browser's type?
+   Both the original filename (`$_FILES["poster"]["name"]`) and the MIME type sent by the browser (`$_FILES["poster"]["type"]`) come from the client and can be forged easily (for example, renaming a PHP file to `shell.png` and sending `Content-Type: image/png`). `finfo(FILEINFO_MIME_TYPE)` inspects the actual file bytes on disk, and `getimagesize()` verifies that the file is a valid image header.
+2. Why does the file get a random name?
+   Generating a random hex name with `bin2hex(random_bytes(8))` plus a whitelisted extension prevents attackers from overwriting existing files, injecting path traversal sequences (like `../../index.php`), or picking executable extensions like `.php.jpg`.
+3. What does `.htaccess` in `uploads` protect against?
+   `<FilesMatch "\.(php|phtml|phar|php[0-9])$"> Require all denied </FilesMatch>` blocks Apache from executing or serving PHP script files placed in `uploads/` (`403 Forbidden`), and `Options -Indexes` disables directory listing (`403 Forbidden`).
+4. Which PHP settings limit upload size? (Search `upload_max_filesize` in `php.ini`.)
+   `upload_max_filesize` (limits a single uploaded file — set to `40M` in this XAMPP `C:\xampp\php\php.ini`), `post_max_size` (limits the entire POST body — also set to `40M`), and `file_uploads` (`On`).
