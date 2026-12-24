@@ -111,7 +111,7 @@ function storePoster(array $file, string $ext, string $mime): ?string
         }
 
         $token = blobToken();
-        $endpoint = BLOB_API_BASE . "/posters/" . rawurlencode($filename);
+        $endpoint = BLOB_API_BASE . "/?pathname=" . rawurlencode("posters/" . $filename);
         $ch = curl_init($endpoint);
         if ($ch === false) {
             error_log("[uploads] Failed to initialize cURL for Vercel Blob PUT.");
