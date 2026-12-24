@@ -11,3 +11,15 @@
    A comparison callback (callable) that takes two elements `($a, $b)` and returns a negative integer, `0`, or a positive integer. The spaceship operator `<=>` returns `-1` if the left value is smaller, `0` if equal, and `1` if larger.
 5. Why is an array of records the same shape as JSON?
    An indexed PHP array of associative arrays maps directly to a JSON array of objects (`[{ "key": value }, ...]`), which is exactly what `json_decode($json, true)` returns and what `json_encode(array_values($events))` produces.
+
+## Task 2: storage
+1. What does `LOCK_EX` do and why does a web application need it?
+   `LOCK_EX` acquires an exclusive file lock while `file_put_contents()` writes `data/events.json`, so two concurrent HTTP requests cannot interleave writes and corrupt the JSON file.
+2. What does `loadEvents` return when the file is damaged? Why not let the error show?
+   It catches `JsonException` and returns an empty array `[]`. Showing raw PHP exception details to visitors breaks the page and leaks internal file paths and implementation details. (In testing, when the final `]` was removed, `storage_test.php` did not crash and reported `0, 1, yes, 1, yes, yes, 0`; when the file was renamed to `events.bak`, it also returned `0, 1, yes, 1, yes, yes, 0` and recreated an empty `events.json`.)
+3. Why is the `data` folder blocked with `.htaccess`?
+   `Require all denied` stops Apache from serving `data/events.json` directly over HTTP (it returns `403 Forbidden`), while PHP can still read and write the file directly from disk. This prevents visitors from downloading the raw data file (including organiser email addresses).
+4. What did the test page print for each row?
+   Events before: `6`; Next id: `7`; Saved with a temporary event: `yes`; Events while the temporary one exists: `7`; `findEvent(7)` found it: `yes`; Restored the original list: `yes`; Events after restoring: `6`.
+5. What would happen to the data if two visitors saved at the same instant without a lock?
+   Their writes could overlap or overwrite each other: one request could truncate or partially write the file while the other writes, leaving broken/invalid JSON, or one visitor's saved event could be silently lost (race condition / lost update).
