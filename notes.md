@@ -23,3 +23,26 @@
    Events before: `6`; Next id: `7`; Saved with a temporary event: `yes`; Events while the temporary one exists: `7`; `findEvent(7)` found it: `yes`; Restored the original list: `yes`; Events after restoring: `6`.
 5. What would happen to the data if two visitors saved at the same instant without a lock?
    Their writes could overlap or overwrite each other: one request could truncate or partially write the file while the other writes, leaving broken/invalid JSON, or one visitor's saved event could be silently lost (race condition / lost update).
+
+## Task 3: list
+| Address | Events shown |
+| --- | --- |
+| `category=Workshop` | 2 |
+| `when=upcoming` | 4 |
+| `when=past` | 2 |
+| `q=lab` | 3 |
+| `category=Talk&when=past` | 0 |
+
+Extra whitelist checks:
+- `events.php?category=<script>`: ignored (not in `CATEGORIES`), showed all `6` events.
+- `events.php?msg=added`: showed `"The event was added."`.
+- `events.php?msg=<b>hi</b>`: ignored (not in `$messages`), no flash message shown.
+
+1. What does `use ($category, $when, $q, $today)` do in the filter function?
+   In PHP, regular anonymous functions (`function (...)`) do not automatically inherit outer variables. `use ($category, $when, $q, $today)` imports those four variables from the surrounding scope into the closure so the filter callback can read them.
+2. Why is the date compared as a string (`"2027-01-12" < "2027-02-01"`) and why does this work?
+   ISO-8601 dates (`YYYY-MM-DD`) put the most significant unit first (year, then month, then day) with zero-padding, so alphabetical (lexicographical) order matches chronological order exactly.
+3. Why are the flash messages looked up in an array instead of printed?
+   Printing `$_GET["msg"]` directly would allow reflected XSS (an attacker could craft a URL with `<script>` or phishing text in `msg`). Looking up the key in `$messages` whitelists only fixed, trusted messages; any unknown value produces `null` and shows nothing.
+4. Which array functions calculate the statistics?
+   `count()` (total events, upcoming events, and number of categories), `array_filter()` (upcoming events), `array_sum()` with `array_column()` (total seats), and `array_count_values()` with `array_column()` (counts per category).
