@@ -98,7 +98,12 @@ require __DIR__ . "/includes/header.php";
       <td><?= e(formatDate($ev["date"])) ?></td>
       <td><?= e($ev["place"]) ?></td>
       <td><?= (int) $ev["seats"] ?></td>
-      <td><!-- DELETE --></td>
+      <td>
+        <form method="post" action="delete.php" onsubmit="return confirm('Delete this event?');">
+          <input type="hidden" name="id" value="<?= (int) $ev["id"] ?>">
+          <button type="submit" class="danger">Delete</button>
+        </form>
+      </td>
     </tr>
   <?php endforeach; ?>
   <?php if (count($shown) === 0): ?>
