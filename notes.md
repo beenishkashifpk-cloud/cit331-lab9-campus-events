@@ -46,3 +46,15 @@ Extra whitelist checks:
    Printing `$_GET["msg"]` directly would allow reflected XSS (an attacker could craft a URL with `<script>` or phishing text in `msg`). Looking up the key in `$messages` whitelists only fixed, trusted messages; any unknown value produces `null` and shows nothing.
 4. Which array functions calculate the statistics?
    `count()` (total events, upcoming events, and number of categories), `array_filter()` (upcoming events), `array_sum()` with `array_column()` (total seats), and `array_count_values()` with `array_column()` (counts per category).
+
+## Task 4: add
+1. What is Post-Redirect-Get and which problem does it solve?
+   After handling a valid `POST` request, the server responds with a redirect (`302 Found` to `events.php?msg=added`) instead of rendering HTML directly. The browser then sends a harmless `GET` request. If the visitor presses F5 to refresh, the browser only repeats the `GET` instead of asking to resubmit the form and creating duplicate events.
+2. Which function validated the seats? What does it return for `"ten"`?
+   `filter_var($old["seats"], FILTER_VALIDATE_INT, ["options" => ["min_range" => 1, "max_range" => 500]])`. For `"ten"` (and also for `0` or `501`), it returns `false`.
+3. How is the date validated (two checks)?
+   First, `DateTimeImmutable::createFromFormat("!Y-m-d", $old["date"])` paired with `$date->format("Y-m-d") === $old["date"]` checks that it is a real calendar date in `YYYY-MM-DD` format (rejecting things like `2027-02-31`). Second, `$date < new DateTimeImmutable("today")` rejects dates in the past.
+4. What was the message when I changed the category value in DevTools?
+   `"Choose a category from the list."` Server-side validation with `in_array($old["category"], CATEGORIES, true)` rejects `"Hacking"` even if the client alters the `<select>` option in DevTools.
+5. Where should text be escaped: when it is saved or when it is printed? Why?
+   When it is printed (output escaping with `e()`). Storing data raw keeps `data/events.json` honest and reusable for other outputs such as CSV and JSON APIs, while escaping at output time prevents HTML/script injection in HTML pages without corrupting the stored text (for example, `<b>Bold</b><script>alert(1)</script>` is stored literally in JSON and rendered as `&lt;b&gt;Bold&lt;/b&gt;&lt;script&gt;alert(1)&lt;/script&gt;` in HTML).
