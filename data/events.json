@@ -1,0 +1,8 @@
+[
+  { "id": 1, "title": "Orientation Day Meetup", "category": "Social", "date": "2026-10-20", "place": "Main Lawn", "seats": 200, "email": "society@example.edu", "description": "Meet the Tech Society team and learn how to join.", "poster": null },
+  { "id": 2, "title": "Git and GitHub Workshop", "category": "Workshop", "date": "2026-11-05", "place": "Lab 2", "seats": 40, "email": "society@example.edu", "description": "Repositories, branches, commits and pull requests with GitHub Desktop.", "poster": null },
+  { "id": 3, "title": "HTML and CSS Bootcamp", "category": "Workshop", "date": "2027-01-12", "place": "Lab 2", "seats": 40, "email": "society@example.edu", "description": "A full-day hands-on session: build and publish your first web page.", "poster": null },
+  { "id": 4, "title": "Careers in Web Development", "category": "Talk", "date": "2027-01-26", "place": "Auditorium", "seats": 120, "email": "society@example.edu", "description": "Three alumni explain how they found their first jobs.", "poster": null },
+  { "id": 5, "title": "Hack the Campus", "category": "Competition", "date": "2027-02-13", "place": "Main Library Hall", "seats": 60, "email": "society@example.edu", "description": "Teams of three build a web app for a campus problem in 24 hours.", "poster": null },
+  { "id": 6, "title": "Portfolio Showdown", "category": "Competition", "date": "2027-02-27", "place": "Lab 3", "seats": 50, "email": "society@example.edu", "description": "Present your best project to a panel and get live feedback.", "poster": null }
+]
